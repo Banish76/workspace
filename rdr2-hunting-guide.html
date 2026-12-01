@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>荒野大镖客2 · 动物捕猎图鉴</title>
+<style>
+  :root{
+    --bg:#f5f1ea; --card:#fffdf9; --line:#e6ddcd; --text:#3a3226; --sub:#8a7d66;
+    --accent:#8a6d3b; --accent2:#b98a4b; --green:#5e8a5e; --red:#b5564a;
+    --tag:#efe6d3; --shadow:0 2px 10px rgba(90,70,40,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{padding:22px 20px 14px;background:linear-gradient(135deg,#efe4d0,#f7f1e6);border-bottom:1px solid var(--line)}
+  h1{font-size:22px;letter-spacing:1px}
+  .sub{color:var(--sub);font-size:13px;margin-top:4px}
+  .toolbar{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .search{flex:1;min-width:220px;position:relative}
+  .search input{width:100%;padding:11px 14px 11px 38px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;outline:none}
+  .search input:focus{border-color:var(--accent2)}
+  .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--sub)}
+  .filter{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;color:var(--text)}
+  .btn{padding:10px 14px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--line)}
+  .btn.small{padding:6px 10px;font-size:12px;border-radius:8px}
+  .btn:hover{opacity:.9}
+  .stats{max-width:1200px;margin:12px auto 0;color:var(--sub);font-size:13px;padding:0 20px}
+  .wrap{max-width:1200px;margin:18px auto;padding:0 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .card-img{height:150px;background:var(--tag);display:flex;align-items:center;justify-content:center;font-size:52px;color:var(--accent2);overflow:hidden}
+  .card-img img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+  .card-body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .name{font-size:17px;font-weight:700}
+  .tag{background:var(--tag);color:var(--accent);padding:3px 9px;border-radius:20px;font-size:12px}
+  .tag.type{background:#e3ecdf;color:var(--green)}
+  .tag.region{background:#e7eef3;color:#4a6b82}
+  .kv{font-size:13px;line-height:1.7}
+  .kv b{color:var(--accent)}
+  .weapon{background:#faf5ea;border-left:3px solid var(--accent2);padding:8px 10px;border-radius:0 8px 8px 0;font-size:13px}
+  .spawn{font-size:13px;color:var(--text)}
+  .note{font-size:12px;color:var(--sub)}
+  .actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+  .empty{text-align:center;color:var(--sub);padding:60px 20px}
+  /* 图片放大弹窗 */
+  .lightbox{position:fixed;inset:0;background:rgba(30,22,10,.85);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:100%;max-height:90vh;border-radius:12px}
+  /* 编辑弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(40,30,15,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .mask.show{display:flex}
+  .modal{background:var(--card);border-radius:16px;width:100%;max-width:620px;max-height:90vh;overflow:auto;padding:22px}
+  .modal h2{font-size:18px;margin-bottom:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;outline:none}
+  .field textarea{resize:vertical;min-height:60px}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px}
+    /* 侧边栏布局 */
+  .layout{display:flex;min-height:100vh}
+  .sidebar{width:220px;background:#3a3226;color:#f5f1ea;padding:18px 12px;flex-shrink:0;position:sticky;top:0;height:100vh}
+  .sidebar .logo{font-weight:700;font-size:16px;padding:0 10px 18px;letter-spacing:1px}
+  .nav-item{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:none;border:none;color:#e9dfcc;font-size:15px;cursor:pointer;margin-bottom:6px}
+  .nav-item.active{background:var(--accent2);color:#fff}
+  .nav-item:hover{background:#4d4230}
+  .main{flex:1;min-width:0}
+  /* 背包清单 */
+  .bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .bag-card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+  .bag-card h3{font-size:16px;margin-bottom:10px}
+  .bag-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .bag-item:last-child{border-bottom:none}
+  .bag-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent2);flex-shrink:0}
+  .bag-item .mat{flex:1;font-size:14px}
+  .bag-item .qty{color:var(--sub);font-size:12px}
+  .bag-item.done .mat{text-decoration:line-through;color:var(--sub)}
+  .bag-progress{height:8px;background:var(--tag);border-radius:6px;overflow:hidden;margin-top:10px}
+  .bag-progress i{display:block;height:100%;background:var(--green);border-radius:6px}
+  .bag-summary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;font-size:14px;line-height:1.9}
+  .link-animal{color:#4a6b82;cursor:pointer;font-size:12px;margin-left:6px}
+  .stepper{display:flex;align-items:center;gap:4px;flex-shrink:0}
+  .stepper button{width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:15px;line-height:1}
+  .stepper input{width:46px;padding:4px;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:13px}
+  .qty-input{width:46px;padding:3px;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:12px}
+  .tag.carcass{background:#f3e6e0;color:var(--red)}
+  .tag.part{background:#e7eef3;color:#4a6b82}
+  .bag-section-title{font-size:18px;font-weight:700;margin:22px 0 12px;padding-left:4px}
+  .bag-section-title:first-child{margin-top:0}
+  .sum-table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .sum-table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+  .sum-table th{background:var(--tag);color:var(--accent);padding:11px 12px;text-align:left;font-size:13px;white-space:nowrap}
+  .sum-table td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+  .sum-table tr.done td{color:var(--sub)}
+  .sum-table .pct{width:120px}
+  .sum-table .bar{height:7px;background:var(--tag);border-radius:6px;overflow:hidden}
+  .sum-table .bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+  .src{font-size:12px;color:var(--sub)}
+  @media(max-width:700px){
+    .layout{flex-direction:column}
+    .sidebar{width:100%;height:auto;position:static;display:flex;gap:8px;align-items:center}
+    .sidebar .logo{padding:0 6px 0 0}
+    .nav-item{margin-bottom:0;padding:9px 12px}
+    .grid,.bag-grid{grid-template-columns:1fr}
+    h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">🐺 RDR2 捕猎手册</div>
+  <button class="nav-item active" id="nav-guide" onclick="switchPage('guide')">🐺 动物图鉴</button>
+  <button class="nav-item" id="nav-bag" onclick="switchPage('bag')">📋 制作明细</button>
+  <button class="nav-item" id="nav-sum" onclick="switchPage('sum')">🧮 材料汇总</button>
+</aside>
+<div class="main">
+
+<header>
+  <h1>🐺 荒野大镖客2 · 动物捕猎图鉴</h1>
+  <div class="sub">模糊搜索动物名 / 别名 / 点位 / 区域 / 武器；支持新增、编辑、删除，数据保存在本地浏览器，可直接上传 CloudBase 静态托管</div>
+  <div class="toolbar">
+    <div class="search">
+      <span class="ic">🔍</span>
+      <input id="searchInput" type="text" placeholder="输入动物名、别名、点位、区域或武器，如：鹿、狼、鳄鱼、西部、弓、毒箭…">
+    </div>
+    <select id="sizeFilter" class="filter">
+      <option value="">全部体型</option>
+      <option>小型</option><option>中小型</option><option>中型</option><option>大型</option><option>巨大型</option>
+    </select>
+    <select id="regionFilter" class="filter">
+      <option value="">全部区域</option>
+      <option>北部山区</option><option>西部荒漠</option><option>南部沼泽</option><option>平原草原</option><option>海岸湿地</option><option>农场牧场</option><option>林地河谷</option><option>洞穴建筑</option>
+    </select>
+    <button class="btn" onclick="openModal()">＋ 新增动物</button>
+    <button class="btn ghost" onclick="resetDefault()">恢复默认数据</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="wrap" id="page-guide">
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">没有匹配的动物，换个关键词试试，或点右上角新增一条。</div>
+</div>
+
+<div class="wrap" id="page-bag" style="display:none">
+  <div class="bag-summary" id="bagSummary"></div>
+  <div class="bag-grid" id="bagGrid"></div>
+</div>
+
+<div class="wrap" id="page-sum" style="display:none">
+  <div class="bag-summary" id="sumSummary"></div>
+  <div class="sum-table-wrap"><table class="sum-table" id="sumTable"></table></div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- 图片放大 -->
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<!-- 编辑/新增弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h2 id="modalTitle">新增动物</h2>
+    <div class="field">
+      <label>动物名称 *</label>
+      <input id="f_name" placeholder="如：公鹿">
+    </div>
+    <div class="field">
+      <label>别名 / 英文名（逗号分隔，方便搜索）</label>
+      <input id="f_alias" placeholder="如：雄鹿,Deer,Stag">
+    </div>
+    <div class="field" style="display:flex;gap:10px">
+      <div style="flex:1">
+        <label>体型</label>
+        <select id="f_size">
+          <option>小型</option><option>中小型</option><option>中型</option><option>大型</option><option>巨大型</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label>类别</label>
+        <select id="f_type">
+          <option>哺乳</option><option>鸟</option><option>两栖</option><option>鱼类</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>刷新区域（可多选，用、分隔）</label>
+      <input id="f_region" placeholder="如：北部山区、林地河谷">
+    </div>
+    <div class="field">
+      <label>武器与子弹（每行一条：枪械｜子弹）</label>
+      <textarea id="f_weapon" rows="3" placeholder="步枪｜普通、分裂、高速、中空&#10;弓｜改良箭"></textarea>
+    </div>
+    <div class="field">
+      <label>刷新点位（来自游戏地图 / 论坛经验，可自由补充）</label>
+      <textarea id="f_spawn" rows="2" placeholder="如：北部森林 Big Valley、Tall Trees 一带"></textarea>
+    </div>
+    <div class="field">
+      <label>图片链接（可选；粘贴可公开访问的图片地址，留空显示占位图标）</label>
+      <input id="f_img" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>备注 / 狩猎要点</label>
+      <textarea id="f_note" rows="2" placeholder="如：三星品质再打，爆头/心脏要害，避免高爆、燃烧弹药毁皮"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 默认数据 =================
+   武器格式：{ gun, ammo }；spawn 为常见刷新区域简述，可在页面里自由编辑 */
+const DEFAULT_DATA = [
+  /* ---------- 小型 ---------- */
+  {id:"a1",name:"美国牛蛙",alias:"蛙,Bullfrog",size:"小型",type:"两栖",region:"南部沼泽、海岸湿地",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"南部沼泽、河湖边湿地（Lemoyne、Bayou Nwa 池塘周边）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JcDubvzNpoXkzWxqW69cWZUonCf",note:"水边夜间更容易见到。"},
+  {id:"a2",name:"蟾蜍",alias:"Toad,蛤蟆",size:"小型",type:"两栖",region:"林地河谷",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"潮湿林地、溪流岸边",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RRY2bG2DjoEdPFxiGGScPKh4nwb",note:"雨天或傍晚出没较多。"},
+  {id:"a3",name:"蛇",alias:"Snake,响尾蛇,蝰蛇",size:"小型",type:"两栖",region:"西部荒漠、南部沼泽",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"草原、林地、沼泽；响尾蛇多见于西部干旱岩地",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VLm4bqXchoWu60xpTFccmrfVnCe",note:"靠近后先瞄准，避免被咬伤。"},
+  {id:"a4",name:"小棕蝠",alias:"Bat,蝙蝠",size:"小型",type:"哺乳",region:"洞穴建筑",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"山洞、矿洞、废弃建筑屋檐下",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JLMybfy9noqydnxf67acMtGhnkf",note:"洞内光线暗，提前开灯或鹰眼。"},
+  {id:"a5",name:"美国红松鼠",alias:"红松鼠,Red Squirrel",size:"小型",type:"哺乳",region:"北部山区、林地河谷",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"北部及中部树林（Big Valley、林地灌木）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JVqKbc07ro55S9xxFiTclVWJnxc",note:"动作快，先鹰眼定位再射。"},
+  {id:"a6",name:"北美西部灰松鼠",alias:"灰松鼠,Gray Squirrel",size:"小型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"西部树林、河谷林地",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CsoNbuwcOoBTOixV7OQcGHDOn1b",note:""},
+  {id:"a7",name:"黑松鼠",alias:"Black Squirrel",size:"小型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"东部与中部林区",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Phl8bwGPPoYwuJxZmDUcplYRn8c",note:""},
+  {id:"a8",name:"黑鼠 / 棕鼠",alias:"Rat,老鼠",size:"小型",type:"哺乳",region:"农场牧场",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"谷仓、农舍、城镇建筑周边、营地垃圾堆",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y9drb61tIosHWxxCbgScdh8Encf",note:""},
+  {id:"a9",name:"西部花鼠",alias:"花鼠,Chipmunk",size:"小型",type:"哺乳",region:"西部荒漠、北部山区",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"西部山地树林、岩石区域",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DN9tbOW9Mozk7Bx7j1RckF0jn3b",note:""},
+  {id:"a10",name:"小型鸟类（松鸦/红雀/太平鸟/乌鸦/鸽/知更鸟/鸣鸟/啄木鸟/鹞等）",alias:"蓝松鸦,北美红雀,雪松太平鸟,乌鸦,黄鹂,鸽,知更鸟,鸣鸟,树雀鹀,啄木鸟,Jay,Cardinal,Crow,Dove",size:"小型",type:"鸟",region:"林地河谷、平原草原",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"各类林地、灌木、平原路边、水边；按鸟种分布不同区域",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CIWJbiMHnoXdP4xaY6Kc9TFfnMc",note:"站在树枝上再瞄，飞行中命中率低。"},
+  {id:"a11",name:"家禽 / 水鸟（鸡/鸭/潜鸟/鹌鹑/雉鸡/海鸥/渡鸦等）",alias:"鸡,鸭,潜鸟,鹦鹉,环颈雉鸡,鹌鹑,渡鸦,鲣鸟,公鸡,鸥,Chicken,Duck,Quail",size:"小型",type:"鸟",region:"农场牧场、海岸湿地",
+   weapons:[{gun:"弓",ammo:"小型猎物箭"}],spawn:"农场围栏、湖泊海岸、开阔平原",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QPQVbpT5LoczzmxbjTHccdKbnjh",note:"农场鸡只建议低调狩猎，避免被视为偷窃。"},
+
+  /* ---------- 中小型 ---------- */
+  {id:"b1",name:"猛禽（雕/隼/鹰/鸮）",alias:"雕,鹤,鸬鹚,鹭,白鹭,隼,红尾鹰,鸮,鹰,Eagle,Falcon,Hawk,Owl",size:"中小型",type:"鸟",region:"北部山区、平原草原",
+   weapons:[{gun:"弓",ammo:"毒箭"}],spawn:"高山悬崖、开阔平原上空、林缘；猫头鹰夜间活动",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LrDBbZCzIok3q0xywyRcI6wenLb",note:"高空飞行，等它盘旋降低或停落再射。"},
+  {id:"b2",name:"湿地大型鸟类（鹈鹕/琵鹭/火鸡/秃鹫/神鹫/大雁/鹤）",alias:"鹈鹕,玫瑰琵鹭,火鸡,秃鹫,加州神鹫,加拿大大雁,鹤,Pelican,Spoonbill,Turkey,Vulture,Goose",size:"中小型",type:"鸟",region:"海岸湿地、平原草原",
+   weapons:[{gun:"弓",ammo:"毒箭"}],spawn:"海岸河口、湖泊湿地、开阔平原；秃鹫常出现在尸体附近",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WtFGbG0NWozmomxSrnzcBXL6npc",note:""},
+  {id:"b3",name:"鬣蜥",alias:"Iguana",size:"中小型",type:"两栖",region:"南部沼泽、海岸湿地",
+   weapons:[{gun:"弓",ammo:"毒箭"},{gun:"投掷武器（飞刀）",ammo:"涂毒"}],spawn:"南部海岸、河洲岩石地带（Rhodes 以南、Lagras 周边）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EOFMbJrOhok1pXxVTWPcjP4cn6c",note:""},
+  {id:"b4",name:"毒蜥",alias:"Gila Monster,希拉毒蜥",size:"中小型",type:"两栖",region:"西部荒漠",
+   weapons:[{gun:"弓",ammo:"毒箭"},{gun:"投掷武器（飞刀）",ammo:"涂毒"}],spawn:"西部干旱山地、荒漠岩地（New Austin、Cholla Springs）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B1hcbHZdaoOd5KxHFybcZVyVnn1",note:""},
+  {id:"b5",name:"黑尾兔",alias:"兔子,Rabbit,长耳野兔",size:"中小型",type:"哺乳",region:"平原草原",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"平原、灌木、草地边缘",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/A2iNbuwhBoTwrwxiEugcDspUn1d",note:""},
+  {id:"b6",name:"九带犰狳",alias:"Armadillo,犰狳",size:"中小型",type:"哺乳",region:"西部荒漠、南部沼泽",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"南部干旱地带（Armadillo 小镇周边、New Austin 南部）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BD4hbjyyloY9jwxyew9cWT6Gn7e",note:""},
+  {id:"b7",name:"美国獾",alias:"Badger,獾",size:"中小型",type:"哺乳",region:"西部荒漠、平原草原",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"西部草原、丘陵土洞",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D7Fqbfmgkoet70xcvlwcDVMZn6c",note:""},
+  {id:"b8",name:"美国麝鼠",alias:"Muskrat,麝鼠",size:"中小型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"河流、溪流、沼泽岸边",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pn2MbeSGooITXDxqGzwcnFmZnrc",note:""},
+  {id:"b9",name:"弗吉尼亚负鼠",alias:"Opossum,负鼠",size:"中小型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"林地、农场周边，夜间活动",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UHl1bASfHo4BD6xLAoQc9iTBnmY",note:""},
+  {id:"b10",name:"北美浣熊",alias:"Raccoon,浣熊",size:"中小型",type:"哺乳",region:"农场牧场、林地河谷",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"林地、农场营地周边，夜间活动",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/L9Bkb3iEyoBsmrxEcZIcM7dyned",note:""},
+  {id:"b11",name:"条纹臭鼬",alias:"Skunk,臭鼬",size:"中小型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"捕猎步枪",ammo:".22 口径"}],spawn:"林地边缘、灌丛，夜间活动",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NL6ob95a7oiqINx5elMceoFsntg",note:"远距离击杀，避免被喷臭。"},
+
+  /* ---------- 中型 ---------- */
+  {id:"c1",name:"郊狼",alias:"Coyote,土狼",size:"中型",type:"哺乳",region:"平原草原",
+   weapons:[{gun:"连发步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"}],spawn:"开阔平原、荒野，夜间成群出没",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FZUqbFrNWoGqpFxWvfJciBs4n5F",note:"警觉性高，先远距离鹰眼追踪。"},
+  {id:"c2",name:"狐狸",alias:"Fox,赤狐",size:"中型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"连发步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"}],spawn:"林地边缘、牧场田野、林间小路",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSdwbBd68opPMSxQ3secoLpXn0d",note:""},
+  {id:"c3",name:"家猪（巴克夏猪/中国大猪/斑点猪）",alias:"猪,Berkshire,Pig,斑点猪",size:"中型",type:"哺乳",region:"农场牧场、南部沼泽",
+   weapons:[{gun:"连发步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"}],spawn:"农场、Lemoyne 林地沼泽周边",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H6vgbdOZYoekljxkh0fcJ2Eonv5",note:"农场猪注意躲避主人与悬赏。"},
+  {id:"c4",name:"北美河狸",alias:"Beaver,海狸",size:"中型",type:"哺乳",region:"林地河谷",
+   weapons:[{gun:"连发步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"}],spawn:"河流堰坝处（Big Valley、Cotorra Springs 附近溪流）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Smw2beqHUosmCkx7S7WcPV0SnAc",note:""},
+
+  /* ---------- 大型 ---------- */
+  {id:"d1",name:"野猪",alias:"Boar,Wild Boar",size:"大型",type:"哺乳",region:"南部沼泽、林地河谷",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"沼泽、林地、灌木丛（Lemoyne 南部）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bs5tbebBiogVsTxB9INcPmtNnnd",note:""},
+  {id:"d2",name:"公鹿（雄鹿）",alias:"鹿,公鹿,Buck,Stag,Deer",size:"大型",type:"哺乳",region:"北部山区、林地河谷",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"北部与中部森林（Big Valley、Tall Trees、Woody 林地）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R0g1bENCBoBGDjxU2encAyzsnsh",note:""},
+  {id:"d3",name:"叉角羚",alias:"Pronghorn,羚羊",size:"大型",type:"哺乳",region:"平原草原、西部荒漠",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"西部开阔平原（New Austin、Great Plains）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PJlHbWxOqodWpwxWGZ3cXwWlnzg",note:"奔跑速度快，远距离先手狙击。"},
+  {id:"d4",name:"山羊",alias:"Goat,山羊",size:"大型",type:"哺乳",region:"北部山区、农场牧场",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"牧场、山地坡地",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Olefb4mIxotq0lx25pHcpXcXnlh",note:""},
+  {id:"d5",name:"盘羊",alias:"Bighorn,野羊,大角羊",size:"大型",type:"哺乳",region:"北部山区",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"高山岩壁（Mount Hagen、Grizzlies 山区）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R10ybWj95os6dsxtbqFcToGynlR",note:""},
+  {id:"d6",name:"美洲狮 / 山狮 / 佛罗里达山狮",alias:"Cougar,Mountain Lion,Panther,美洲狮,山狮,佛罗里达山狮",size:"大型",type:"哺乳",region:"林地河谷、南部沼泽",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"丛林、山地；佛罗里达山狮分布于 Lemoyne 沼泽灌丛",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/N1zibJmmBoDW9zxHJo1cYQdQnEg",note:"会伏击扑人，保持距离、提前装填。"},
+  {id:"d7",name:"灰狼 / 森林狼",alias:"Wolf,灰狼,森林狼",size:"大型",type:"哺乳",region:"北部山区",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"北部山区森林（Grizzlies、Cattail 区域）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QDqmbqVfao4fCKxucW5cJWy2n5g",note:"成群出现，优先解决头狼。"},
+  {id:"d8",name:"领西貒",alias:"Peccary,野猪,西貒",size:"大型",type:"哺乳",region:"西部荒漠",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"毒箭"}],spawn:"南部干旱荒漠（New Austin、Rio Bravo）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ut44behPXofdbjxx4J8cBCdXnrf",note:""},
+
+  /* ---------- 巨大型 ---------- */
+  {id:"e1",name:"熊",alias:"Bear,灰熊,黑熊",size:"巨大型",type:"哺乳",region:"北部山区",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"改良箭"},{gun:"霰弹枪",ammo:"独头弹"}],spawn:"北部山林（Grizzlies、Tall Trees 周边）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QG5Gb3LqPoQrZnxrdQrceCbenff",note:"危险等级高，建议先布好位置再下手。"},
+  {id:"e2",name:"野牛",alias:"Bison,美洲野牛",size:"巨大型",type:"哺乳",region:"平原草原",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"改良箭"},{gun:"霰弹枪",ammo:"独头弹"}],spawn:"西北草原（Great Plains 北部、Wapiti 周边平原）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QNaFb2kYQoP79Px8Z4ec1PicnX6",note:"受惊会冲锋，务必远距离击杀。"},
+  {id:"e3",name:"公牛 / 阉牛 / 奶牛",alias:"牛,Bull,Steer,Cow",size:"巨大型",type:"哺乳",region:"农场牧场",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"改良箭"},{gun:"霰弹枪",ammo:"独头弹"}],spawn:"各农场、牧场围栏内",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KI5xbQj6foKULExi7gTcWA3on2g",note:"牧场动物，狩猎注意悬赏。"},
+  {id:"e4",name:"麋鹿",alias:"Elk,马鹿",size:"巨大型",type:"哺乳",region:"北部山区",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"改良箭"},{gun:"霰弹枪",ammo:"独头弹"}],spawn:"北部山地森林、开阔林缘",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NR28b2loLoqV4pxoqhAcecRwnNC",note:""},
+  {id:"e5",name:"驼鹿",alias:"Moose,驼鹿",size:"巨大型",type:"哺乳",region:"北部山区",
+   weapons:[{gun:"步枪",ammo:"普通、分裂、高速、中空"},{gun:"步枪（长筒瞄准镜）",ammo:"普通、分裂、高速、中空"},{gun:"弓",ammo:"改良箭"},{gun:"霰弹枪",ammo:"独头弹"}],spawn:"北部湖泊周边（Lake Owanjila、Grizzlies 北部水边）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WpEObalVnoebeCxAp4NcZioYnZf",note:""},
+  {id:"e6",name:"美国短吻鳄",alias:"Alligator,鳄鱼,短吻鳄",size:"巨大型",type:"两栖",region:"南部沼泽",
+   weapons:[{gun:"霰弹枪",ammo:"独头弹"}],spawn:"Lemoyne 沼泽水域（Bayou Nwa、Lagras 河道）",img:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JYr2bYDKmoOXfxxEIAQc7tcZnZf",note:"只有独头弹能打出完美皮；下水前先确认位置。"}
+];
+
+const LS_KEY = "rdr2_hunting_guide_v2";
+let data = loadData();
+let editingId = null;
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+function saveData(){ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+
+const sizeEmoji = {"小型":"🐁","中小型":"🦊","中型":"🐗","大型":"🦌","巨大型":"🐻"};
+
+/* ================= 渲染 ================= */
+function render(){
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const size = document.getElementById("sizeFilter").value;
+  const region = document.getElementById("regionFilter").value;
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+  grid.innerHTML = "";
+
+  const list = data.filter(it=>{
+    if(size && it.size!==size) return false;
+    if(region && !(it.region||"").includes(region)) return false;
+    if(!q) return true;
+    const hay = [it.name, it.alias||"", it.type, it.size, it.region||"", it.spawn||"", it.note||"",
+      ...(it.weapons||[]).map(w=>w.gun+" "+w.ammo)].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+
+  document.getElementById("stats").textContent = `共 ${data.length} 种动物 · 当前显示 ${list.length} 种`;
+  empty.style.display = list.length ? "none" : "block";
+
+  list.forEach(it=>{
+    const card = document.createElement("div");
+    card.className = "card";
+    const img = it.img
+      ? `<div class="card-img"><img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.name)}" onclick="openLightbox(this.src)" onerror="this.parentNode.innerHTML='${sizeEmoji[it.size]||'🐾'}'"></div>`
+      : `<div class="card-img">${sizeEmoji[it.size]||'🐾'}</div>`;
+    const weapons = (it.weapons||[]).map(w=>`<div>🔫 <b>${escapeHtml(w.gun)}</b>：${escapeHtml(w.ammo)}</div>`).join("");
+    const regionTag = (it.region||"").split("、").filter(Boolean).map(r=>`<span class="tag region">${escapeHtml(r)}</span>`).join("");
+    card.innerHTML = `
+      ${img}
+      <div class="card-body">
+        <div class="row">
+          <span class="name">${escapeHtml(it.name)}</span>
+          <span class="tag">${escapeHtml(it.size)}</span>
+          <span class="tag type">${escapeHtml(it.type)}</span>
+        </div>
+        <div class="row">${regionTag}</div>
+        <div class="weapon">${weapons}</div>
+        <div class="kv"><b>刷新点位：</b><span class="spawn">${escapeHtml(it.spawn||"待补充")}</span></div>
+        ${it.note?`<div class="note">📝 ${escapeHtml(it.note)}</div>`:""}
+        <div class="actions">
+          <button class="btn small ghost" onclick="openModal('${it.id}')">编辑</button>
+          <button class="btn small ghost" style="color:var(--red)" onclick="delItem('${it.id}')">删除</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function escapeHtml(s){
+  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function openLightbox(src){
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightbox").classList.add("show");
+}
+
+/* ================= 弹窗 ================= */
+function openModal(id){
+  editingId = id || null;
+  const it = id ? data.find(x=>x.id===id) : null;
+  document.getElementById("modalTitle").textContent = it ? "编辑动物" : "新增动物";
+  document.getElementById("f_name").value = it?.name||"";
+  document.getElementById("f_alias").value = it?.alias||"";
+  document.getElementById("f_size").value = it?.size||"小型";
+  document.getElementById("f_type").value = it?.type||"哺乳";
+  document.getElementById("f_region").value = it?.region||"";
+  document.getElementById("f_weapon").value = (it?.weapons||[]).map(w=>`${w.gun}｜${w.ammo}`).join("\n");
+  document.getElementById("f_spawn").value = it?.spawn||"";
+  document.getElementById("f_img").value = it?.img||"";
+  document.getElementById("f_note").value = it?.note||"";
+  document.getElementById("mask").classList.add("show");
+}
+function closeModal(){ document.getElementById("mask").classList.remove("show"); }
+
+function saveItem(){
+  const name = document.getElementById("f_name").value.trim();
+  if(!name){ alert("请填写动物名称"); return; }
+  const weaponLines = document.getElementById("f_weapon").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const weapons = weaponLines.map(line=>{
+    const [gun, ammo] = line.split("｜").map(x=>(x||"").trim());
+    return {gun:gun||"未填写枪械", ammo:ammo||"未填写子弹"};
+  });
+  const obj = {
+    name,
+    alias: document.getElementById("f_alias").value.trim(),
+    size: document.getElementById("f_size").value,
+    type: document.getElementById("f_type").value,
+    region: document.getElementById("f_region").value.trim(),
+    weapons,
+    spawn: document.getElementById("f_spawn").value.trim(),
+    img: document.getElementById("f_img").value.trim(),
+    note: document.getElementById("f_note").value.trim()
+  };
+  if(editingId){
+    const idx = data.findIndex(x=>x.id===editingId);
+    data[idx] = {...data[idx], ...obj};
+  }else{
+    obj.id = "x" + Date.now();
+    data.push(obj);
+  }
+  saveData(); render(); closeModal();
+}
+
+function delItem(id){
+  if(!confirm("确认删除这条动物记录？")) return;
+  data = data.filter(x=>x.id!==id);
+  saveData(); render();
+}
+
+function resetDefault(){
+  if(!confirm("将清空本地修改，恢复全部默认数据，确认？")) return;
+  localStorage.removeItem(LS_KEY);
+  data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  saveData(); render();
+}
+
+/* ================= 制作 / 营地材料清单 ================= */
+const BAG_KEY = "rdr2_bag_progress_v2";
+/* type: 皮 / 尸体 / 角；qty 为所需数量，可在页面填写已完成数量 */
+const CHECKLIST = [
+  {title:"🎒 背包制作", sections:[
+    {name:"补剂背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的公鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的麋鹿皮",qty:1,animal:"麋鹿",kw:"麋鹿",type:"皮"}
+    ]},
+    {name:"原料背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的獾皮",qty:1,animal:"獾",kw:"獾",type:"皮"},
+      {m:"完美的松鼠皮",qty:1,animal:"松鼠",kw:"松鼠",type:"皮"}
+    ]},
+    {name:"工具背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的麋鹿皮",qty:1,animal:"麋鹿",kw:"麋鹿",type:"皮"},
+      {m:"完美的山狮皮",qty:1,animal:"美洲狮",kw:"美洲狮",type:"皮"}
+    ]},
+    {name:"补给品背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的野牛皮",qty:1,animal:"野牛",kw:"野牛",type:"皮"},
+      {m:"完美的浣熊皮",qty:1,animal:"浣熊",kw:"浣熊",type:"皮"}
+    ]},
+    {name:"材料背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的野猪皮",qty:1,animal:"野猪",kw:"野猪",type:"皮"},
+      {m:"完美的鬣蜥皮",qty:1,animal:"鬣蜥",kw:"鬣蜥",type:"皮"}
+    ]},
+    {name:"贵重物品背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的河狸皮",qty:1,animal:"河狸",kw:"河狸",type:"皮"},
+      {m:"完美的兔皮",qty:1,animal:"黑尾兔",kw:"兔",type:"皮"}
+    ]},
+    {name:"“东部传说”背包", items:[
+      {m:"完美的鹿皮",qty:1,animal:"公鹿",kw:"公鹿",type:"皮"},
+      {m:"完美的美洲狮皮",qty:1,animal:"美洲狮",kw:"美洲狮",type:"皮"},
+      {m:"完美的狼皮",qty:1,animal:"灰狼",kw:"灰狼",type:"皮"}
+    ]}
+  ]},
+  {title:"⛺ 营地升级", sections:[
+    {name:"亚瑟的住处", items:[
+      {m:"完美短吻鳄皮",qty:1,animal:"鳄鱼",kw:"鳄鱼",type:"皮"},
+      {m:"完美公羊尸体",qty:1,animal:"盘羊",kw:"盘羊",type:"尸体"},
+      {m:"完美美洲狮皮",qty:2,animal:"美洲狮",kw:"美洲狮",type:"皮"},
+      {m:"完美野猪皮",qty:1,animal:"野猪",kw:"野猪",type:"皮"},
+      {m:"完美阉牛皮",qty:2,animal:"公牛/阉牛",kw:"牛",type:"皮"}
+    ]},
+    {name:"约翰的住处", items:[
+      {m:"完美野猪皮",qty:4,animal:"野猪",kw:"野猪",type:"皮"}
+    ]},
+    {name:"营地的桌子", items:[
+      {m:"完美叉角羚皮",qty:2,animal:"叉角羚",kw:"叉角羚",type:"皮"}
+    ]},
+    {name:"流动餐车", items:[
+      {m:"完美叉角羚尸体",qty:1,animal:"叉角羚",kw:"叉角羚",type:"尸体"}
+    ]},
+    {name:"主营火", items:[
+      {m:"驼鹿角",qty:1,animal:"驼鹿",kw:"驼鹿",type:"角"},
+      {m:"完美狼尸体",qty:1,animal:"灰狼",kw:"灰狼",type:"尸体"},
+      {m:"完美蛇皮",qty:2,animal:"蛇",kw:"蛇",type:"皮"},
+      {m:"完美河狸皮",qty:1,animal:"河狸",kw:"河狸",type:"皮"},
+      {m:"完美麝鼠皮",qty:1,animal:"麝鼠",kw:"麝鼠",type:"皮"},
+      {m:"完美狐皮",qty:1,animal:"狐狸",kw:"狐狸",type:"皮"},
+      {m:"完美狼皮",qty:2,animal:"灰狼",kw:"灰狼",type:"皮"},
+      {m:"完美母牛皮",qty:1,animal:"奶牛",kw:"牛",type:"皮"}
+    ]},
+    {name:"放哨营火", items:[
+      {m:"完美山羊皮",qty:2,animal:"山羊",kw:"山羊",type:"皮"},
+      {m:"麋鹿角",qty:1,animal:"麋鹿",kw:"麋鹿",type:"角"},
+      {m:"公鹿角",qty:1,animal:"公鹿",kw:"公鹿",type:"角"}
+    ]}
+  ]}
+];
+const QTY_KEY = "rdr2_bag_qty_v1";
+let bagProgress = loadBag();
+let qtyOverride = loadQty();
+function loadBag(){
+  try{ return JSON.parse(localStorage.getItem(BAG_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveBag(){ localStorage.setItem(BAG_KEY, JSON.stringify(bagProgress)); }
+function loadQty(){
+  try{ return JSON.parse(localStorage.getItem(QTY_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveQty(){ localStorage.setItem(QTY_KEY, JSON.stringify(qtyOverride)); }
+
+function curOf(id){ return Number(bagProgress[id]||0); }
+function effQty(id,it){ return Number(qtyOverride[id] ?? it.qty) || it.qty; }
+function normName(s){ return String(s).replace("完美的","完美"); }
+
+function renderBag(){
+  const grid = document.getElementById("bagGrid");
+  const summary = document.getElementById("bagSummary");
+  let totalItems=0, doneItems=0, totalUnits=0, doneUnits=0;
+  const totalByMat = {};
+  CHECKLIST.forEach((g,gi)=>g.sections.forEach((s,si)=>s.items.forEach((it,ii)=>{
+    const id=gi+"-"+si+"-"+ii;
+    const q=effQty(id,it);
+    totalItems++; totalUnits+=q;
+    totalByMat[normName(it.m)]=(totalByMat[normName(it.m)]||0)+q;
+    const cur=curOf(id);
+    if(cur>=q) doneItems++;
+    doneUnits+=Math.min(cur,q);
+  })));
+  const pct = totalUnits? Math.round(doneUnits/totalUnits*100):0;
+  const agg = Object.entries(totalByMat).map(([m,n])=>`${n} ${m}`).join("、");
+  summary.innerHTML = `
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+      <div><b>📋 总进度：</b>${doneItems} / ${totalItems} 项完成 · 材料 ${doneUnits} / ${totalUnits} 件（${pct}%）</div>
+      <button class="btn small ghost" onclick="resetBag()">清空进度</button>
+    </div>
+    <div class="bag-progress" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+    <div style="margin-top:10px;color:var(--sub)">合计材料：${escapeHtml(agg)}</div>`;
+
+  grid.innerHTML = "";
+  CHECKLIST.forEach((g,gi)=>{
+    const title=document.createElement("div");
+    title.className="bag-section-title";
+    title.textContent=g.title;
+    grid.appendChild(title);
+    g.sections.forEach((s,si)=>{
+      let sTotal=0,sDone=0,sUnits=0,sDoneUnits=0;
+      s.items.forEach((it,ii)=>{
+        const id=gi+"-"+si+"-"+ii, q=effQty(id,it);
+        sTotal++; sUnits+=q;
+        const cur=curOf(id);
+        if(cur>=q) sDone++;
+        sDoneUnits+=Math.min(cur,q);
+      });
+      const sPct=sUnits?Math.round(sDoneUnits/sUnits*100):0;
+      const card=document.createElement("div");
+      card.className="bag-card";
+      const rows=s.items.map((it,ii)=>{
+        const id=gi+"-"+si+"-"+ii;
+        const q=effQty(id,it);
+        const cur=curOf(id);
+        const done=cur>=q;
+        const cls=done?"bag-item done":"bag-item";
+        const typeTag=it.type==="尸体"?'<span class="tag carcass">尸体</span>':it.type==="角"?'<span class="tag part">角</span>':"";
+        const control = `<div class="stepper">
+              <button onclick="stepBag('${id}',-1,${q})">−</button>
+              <button onclick="stepBag('${id}',1,${q})">＋</button>
+            </div>`;
+        return `<div class="${cls}">
+          ${control}
+          <span class="mat">${escapeHtml(it.m)} ${typeTag}<span class="link-animal" onclick="gotoAnimal('${escapeHtml(it.kw)}')">→ ${escapeHtml(it.animal)}</span></span>
+          <span class="qty">已完成 <input class="qty-input" type="number" min="0" max="${q}" value="${cur}" onchange="setBag('${id}',this.value,${q})"> / 需 <input class="qty-input" type="number" min="1" value="${q}" onchange="setQty('${id}',this.value,${it.qty})"> 件</span>
+        </div>`;
+      }).join("");
+      card.innerHTML=`<h3>${escapeHtml(s.name)} <span style="color:var(--sub);font-size:12px;font-weight:normal">${sDone}/${sTotal} 项</span></h3>
+        ${rows}
+        <div class="bag-progress"><i style="width:${sPct}%"></i></div>`;
+      grid.appendChild(card);
+    });
+  });
+}
+function setBag(id,val,qty){
+  let n=Math.max(0,Math.min(qty,parseInt(val)||0));
+  bagProgress[id]=n; saveBag(); renderBag();
+}
+function stepBag(id,d,qty){
+  setBag(id, curOf(id)+d, qty);
+}
+function setQty(id,val,defaultQty){
+  let n=Math.max(1,parseInt(val)||defaultQty);
+  qtyOverride[id]=n; saveQty();
+  if(curOf(id)>n) bagProgress[id]=n;
+  saveBag(); renderBag();
+}
+function resetBag(){
+  if(!confirm("清空清单上的全部完成进度？（需要数量的修改会保留）")) return;
+  bagProgress={}; saveBag(); renderBag();
+}
+
+function collectItems(){
+  const arr=[];
+  CHECKLIST.forEach((g,gi)=>g.sections.forEach((s,si)=>s.items.forEach((it,ii)=>{
+    const id=gi+"-"+si+"-"+ii;
+    arr.push({id,it,q:effQty(id,it),cur:curOf(id),source:s.name});
+  })));
+  return arr;
+}
+function renderSummary(){
+  const by={};
+  collectItems().forEach(x=>{
+    const k=normName(x.it.m);
+    if(!by[k]) by[k]={m:k,type:x.it.type,animal:x.it.animal,kw:x.it.kw,q:0,c:0,sources:[]};
+    const b=by[k]; b.q+=x.q; b.c+=Math.min(x.cur,x.q);
+    if(!b.sources.includes(x.source)) b.sources.push(x.source);
+  });
+  let totalQ=0,totalC=0;
+  Object.values(by).forEach(b=>{totalQ+=b.q;totalC+=b.c;});
+  const pct=totalQ?Math.round(totalC/totalQ*100):0;
+  document.getElementById("sumSummary").innerHTML=`
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+      <div><b>🧮 材料汇总：</b>${Object.keys(by).length} 种材料 · 已收集 ${totalC} / ${totalQ} 件（${pct}%）</div>
+      <button class="btn small ghost" onclick="switchPage('bag')">去明细调整</button>
+    </div>
+    <div class="bag-progress" style="margin-top:10px"><i style="width:${pct}%"></i></div>`;
+  const rows=Object.values(by).sort((a,b)=>b.q-a.q).map(b=>{
+    const done=b.c>=b.q;
+    const rpct=b.q?Math.round(b.c/b.q*100):0;
+    const typeTag=b.type==="尸体"?'<span class="tag carcass">尸体</span>':b.type==="角"?'<span class="tag part">角</span>':"";
+    return `<tr class="${done?'done':''}">
+      <td><b>${escapeHtml(b.m)}</b> ${typeTag}</td>
+      <td><span class="link-animal" onclick="gotoAnimal('${escapeHtml(b.kw)}')">${escapeHtml(b.animal)}</span></td>
+      <td>${b.c} / ${b.q}</td>
+      <td class="pct"><div class="bar"><i style="width:${rpct}%"></i></div></td>
+      <td class="src">${escapeHtml(b.sources.join("、"))}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("sumTable").innerHTML=`<thead><tr>
+    <th>材料</th><th>对应动物</th><th>已完成/需</th><th>进度</th><th>用途来源</th>
+  </tr></thead><tbody>${rows}</tbody>`;
+}
+
+function switchPage(p){
+  ["guide","bag","sum"].forEach(k=>{
+    document.getElementById("page-"+k).style.display=k===p?"":"none";
+    document.getElementById("nav-"+k).classList.toggle("active",k===p);
+  });
+  if(p==="guide") render(); else if(p==="bag") renderBag(); else renderSummary();
+}
+function gotoAnimal(kw){
+  switchPage("guide");
+  document.getElementById("searchInput").value=kw;
+  render();
+}
+
+/* ================= 事件绑定 ================= */
+document.getElementById("searchInput").addEventListener("input", render);
+document.getElementById("sizeFilter").addEventListener("change", render);
+document.getElementById("regionFilter").addEventListener("change", render);
+document.getElementById("mask").addEventListener("click", e=>{ if(e.target===e.currentTarget) closeModal(); });
+
+render();
+renderBag();
+renderSummary();
+</script>
+</body>
+</html>
